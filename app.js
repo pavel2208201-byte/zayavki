@@ -21,7 +21,7 @@ function left(due) {
 // Общее: шапка карточки и описание заявки
 function top(t, x, tags) {
   const l = left(x.due);
-  return `<button class="top" data-open="${t.num}" aria-expanded="${open[tab] === t.num}"><span class="ic">${esc(x.icon || '🔧')}</span><span><span class="t">${esc(bare(x.title || t.title))}</span><span class="m">${esc([x.shop, x.street, x.city].filter(Boolean).join(', '))}</span>
+  return `<button class="top" data-open="${t.num}" aria-expanded="${open[tab] === t.num}"><span class="ic">${gear.img(x.title || t.title, x.about, x.diag)}</span><span><span class="t">${esc(bare(x.title || t.title))}</span><span class="m">${esc([x.shop, x.street, x.city].filter(Boolean).join(', '))}</span>
     <span class="tags">${tags.map(g => `<span class="tag ${g[0]}">${esc(g[1])}</span>`).join('')}${x.due && t.stage !== 'done' ? `<span class="tag ${l[0]}">${l[1] + l[2]}</span>` : ''}</span></span></button>`;
 }
 function about(t, x) {
