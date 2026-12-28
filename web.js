@@ -1,7 +1,7 @@
 // То, что в приложении для Android делает сам телефон: память, очередь отправки, камера. Экраны рисует app.js
 'use strict';
 (() => {
-const VERSION = '1.1', LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const VERSION = '1.2', LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const URL_ = LOCAL && new URLSearchParams(location.search).get('api') || 'https://script.google.com/macros/s/AKfycbz0_2oh0vH168yHJ4vGw4oXnWgwKB0abm5weFyZe9D9LkFcyOBKEe7pE2sv3rS4Daj-8w/exec';
 const $ = id => document.getElementById(id);
 const parse = (s, d) => { try { return JSON.parse(s); } catch (e) { return d; } };
