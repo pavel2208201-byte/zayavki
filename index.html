@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';img-src 'self' data:;style-src 'self' 'unsafe-inline';connect-src 'self' https://script.google.com https://script.googleusercontent.com">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#edf1f4">
+<meta name="theme-color" media="(prefers-color-scheme:dark)" content="#0e1229">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Заявки">
+<title>Заявки</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/180.png">
+<link rel="icon" href="icons/192.png">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="web.css">
+</head>
+<body>
+<div id="login" hidden>
+  <img src="icon.png" alt="" width="72" height="72">
+  <h1>Заявки</h1>
+  <div id="home" hidden></div>
+  <p id="why">Введите личный код. Его даст диспетчер.</p>
+  <input id="code" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX" maxlength="9" aria-label="Личный код">
+  <button class="btn main" id="enter">Войти</button>
+  <p class="err" id="lerr" role="alert"></p>
+</div>
+<div id="app" hidden>
+  <header><div><b id="title"></b><span id="sync"></span></div><button id="menu" aria-label="Меню">☰</button></header>
+  <div id="bar"></div>
+  <main id="list"></main>
+  <nav>
+    <button data-tab="all"><i>📋</i>Все заявки<span id="nall"></span></button>
+    <button data-tab="mine"><i>🧰</i>Заявки на мне<span id="nmine"></span></button>
+  </nav>
+</div>
+<div id="sheet" hidden><div class="shade" data-shut></div><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+<input type="file" id="shot" accept="image/*" capture="environment" hidden>
+<input type="file" id="pick" accept="image/*" multiple hidden>
+<script src="web.js"></script>
+</body>
+</html>
