@@ -52,6 +52,10 @@ nav span{margin-left:6px;font-variant-numeric:tabular-nums} nav span.hot{backgro
 textarea,input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:12px;-webkit-user-select:text;user-select:text}
 textarea{min-height:110px;margin-top:10px;resize:none;display:block}
 .box .btn{margin-top:12px} .box .two .btn{margin-top:0}
+.sw{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:14px;align-items:center;width:100%;min-height:56px;margin-top:14px;padding:4px 0}
+.sw b,.sw small{display:block} .sw small{color:var(--soft);font-size:14px;line-height:1.35;margin-top:2px}
+.sw i{width:52px;height:30px;border-radius:15px;background:var(--soft);position:relative;transition:background .15s} .sw i:after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw[aria-checked=true] i{background:#1c9c87} .sw[aria-checked=true] i:after{transform:translateX(22px)}
 #login{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;overflow:auto}
 #login h1{font-size:26px;margin:14px 0 6px} #login p{color:var(--soft);max-width:320px}
 #login input{max-width:280px;margin:20px 0 12px;text-align:center;font-size:24px;letter-spacing:2px;text-transform:uppercase} #login .btn{max-width:280px}

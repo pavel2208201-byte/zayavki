@@ -8,6 +8,7 @@ let S = {}, tab = 'mine', open = { all: '', mine: '' }, sheet = null, shown = ''
 const STAGE = { go: ['go', '🚗 Еду'], here: ['go', '📍 На месте'], done: ['good', '✅ Выполнено'] };
 const hhmm = ms => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 const when = ms => new Date(ms).toDateString() === new Date().toDateString() ? hhmm(ms) : new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ', ' + hhmm(ms);
+const isFn = num => /^МСК-/.test(num); // замена ФН: прикладывают чеки и акты
 const isMan = t => !!t.easy; // клиент, для которого достаточно нажать «Выполнено», без актов и текста
 const bare = s => String(s || '').replace(/^Тема:\s*/i, '');
 
@@ -55,7 +56,7 @@ function cardAll(t) {
 function cardMine(t) {
   const x = t.info || {}, on = open.mine === t.num, g = isMan(t) && t.stage !== 'done' ? null : STAGE[t.stage], tags = [g ? [g[0], g[1] + (t.stageAt ? ' с ' + hhmm(t.stageAt) : '').replace(' с ', t.stage === 'done' ? ' в ' : ' с ')] : isMan(t) ? ['go', '🧰 В работе'] : ['warm', '🆕 Новая']];
   if (t.photos) tags.push(['', '📎 ' + t.photos]);
-  if (t.offs) tags.push(['', '📄 Акт замены: ' + t.offs]);
+  if (t.offs) tags.push(['', (isFn(t.num) ? '📎 Чеки и акты: ' : '📄 Акт замены: ') + t.offs]);
   if (t.want) tags.push(['warm', '🙋 Просьба проверить']); else if (t.onCheck) tags.push(['', '🔍 На удалённой проверке']);
   if ((S.wait || {})[t.num]) tags.push(['warm', '⏱ Ждёт отправки']);
   if (!on) return `<article class="card ${t.stage === 'done' ? '' : left(x.due)[0]}">${top(t, x, tags)}</article>`;
@@ -66,12 +67,12 @@ function cardMine(t) {
   else if (t.wantNo && t.stage !== 'done') a += '<div class="note"><b>Проверка не нужна</b>Так решил диспетчер.</div>';
   if (t.stage === 'done' && t.result) a += `<div class="note"><b>💬 Что сделано</b>${esc(t.result)}</div>`;
   if (t.noact) a += `<div class="note warm"><b>⚠️ Без акта</b>${esc(t.noact)}</div>`;
-  if ((t.pics || []).length) a += `<div class="pics">${t.pics.map(p => `<div class="pic ${p.wait ? 'wait' : ''}"><img src="${esc(p.src)}" alt="${p.off ? 'Акт замены' : 'Фото'}"><em>${p.wait ? 'ждёт' : p.off ? 'акт замены' : 'отправлено'}</em>${p.wait ? `<button data-drop="${esc(p.id)}" aria-label="Убрать фото">×</button>` : ''}</div>`).join('')}</div>`;
+  if ((t.pics || []).length) a += `<div class="pics">${t.pics.map(p => `<div class="pic ${p.wait ? 'wait' : ''}"><img src="${esc(p.src)}" alt="${p.off ? 'Акт замены' : 'Фото'}"><em>${p.wait ? 'ждёт' : p.off && !isFn(t.num) ? 'акт замены' : 'отправлено'}</em>${p.wait ? `<button data-drop="${esc(p.id)}" aria-label="Убрать фото">×</button>` : ''}</div>`).join('')}</div>`;
   const seen = (t.pics || []).length, rest = t.photos + (t.offs || 0) - seen;
   if (rest > 0) a += `<p class="hint">${seen ? 'Ещё фото отправлено раньше: ' : 'Фото уже отправлено: '}${rest}</p>`;
   const pics = `<button class="btn" data-pics="${t.num}">📷 ${t.photos ? 'Добавить фото' : 'Приложить фото и акты'}</button>`;
   // акт замены — по желанию, у клиентов без обязательных актов
-  const off = isMan(t) ? `<button class="btn" data-offs="${t.num}">📄 ${t.offs ? 'Добавить акт замены' : 'Акт замены оборудования'}</button>` : '';
+  const off = isMan(t) ? `<button class="btn" data-offs="${t.num}">${isFn(t.num) ? '📷 ' + (t.offs ? 'Добавить чеки и акты' : 'Приложить чеки и акты') : '📄 ' + (t.offs ? 'Добавить акт замены' : 'Акт замены оборудования')}</button>` : '';
   a += '<div class="acts">';
   if (isMan(t)) a += t.stage === 'done' ? `<p class="hint">Диспетчер видит, что заявка выполнена. Больше ничего не нужно.</p>${off}<button class="link" data-stage="back" data-num="${t.num}">Вернуть в работу</button>`
     : `<button class="btn main" data-finish="${t.num}">✅ Выполнено</button>${off}`;
@@ -102,7 +103,7 @@ function render() {
   if (!S.online && S.queue) bar += `<div class="msg">Ждёт отправки: ${S.queue}. ${S.web ? 'Как появится связь, откройте «Заявки»: всё уйдёт само.' : 'Уйдёт само, когда появится связь. Приложение можно закрыть.'}</div>`;
   if (tab === 'all' && S.at && Date.now() - S.at > 20 * 60000) bar += `<div class="msg">Список от ${when(S.at)}. Он обновляется, пока у диспетчера открыта программа.</div>`;
   if (S.upd) bar = `<div class="msg upd"><b>🆕 Вышла версия ${esc(S.upd)}</b>\n${S.updWhy ? esc(S.updWhy) : 'Обновление уже скачано. Код вводить снова не нужно.'}\n<button data-install>Обновить</button></div>` + bar;
-  if (!S.battery && !mem.get('batt')) bar += '<div class="msg">Чтобы новые заявки приходили при закрытом приложении, разрешите ему работать в фоне.\n<button data-batt="1">Разрешить</button><button data-batt="0">Не сейчас</button></div>';
+  if (!S.battery && S.bg !== false && !mem.get('batt')) bar += '<div class="msg">Чтобы новые заявки приходили без опозданий, снимите ограничение батареи.\n<button data-batt="1">Разрешить</button><button data-batt="0">Не сейчас</button></div>';
   if (!S.notify && !mem.get('ntf')) bar += '<div class="msg">Уведомления выключены: о новой заявке телефон не сообщит.\n<button data-ntf="1">Включить</button><button data-ntf="0">Не нужно</button></div>';
   if ($('bar').innerHTML !== bar) $('bar').innerHTML = bar;
   let h;
@@ -127,9 +128,9 @@ function drawSheet(first) {
   if (sheet.num && !t) { shut(); return toast('Эта заявка уже не на вас'); }
   let h = '';
   if (sheet.kind === 'pics') h = `<h2>Фото и акты</h2><p class="hint">Можно несколько. Они сразу уйдут диспетчеру, а без связи — когда она появится.</p><button class="btn main" data-camera="${t.num}">📷 Сфотографировать</button><button class="btn" data-gallery="${t.num}">🖼️ Выбрать из галереи</button><button class="link" data-shut>Отмена</button>`;
-  if (sheet.kind === 'offs') h = `<h2>Акт замены оборудования</h2><p class="hint">Можно несколько фото. Диспетчер увидит, что это акт замены.</p><button class="btn main" data-camera="${t.num}|off">📷 Сфотографировать</button><button class="btn" data-gallery="${t.num}|off">🖼️ Выбрать из галереи</button><button class="link" data-shut>Отмена</button>`;
+  if (sheet.kind === 'offs') h = `<h2>${isFn(t.num) ? 'Чеки и акты' : 'Акт замены оборудования'}</h2><p class="hint">${isFn(t.num) ? 'Можно несколько фото. Они уйдут диспетчеру и в чат замены ФН.' : 'Можно несколько фото. Диспетчер увидит, что это акт замены.'}</p><button class="btn main" data-camera="${t.num}|off">📷 Сфотографировать</button><button class="btn" data-gallery="${t.num}|off">🖼️ Выбрать из галереи</button><button class="link" data-shut>Отмена</button>`;
   if (sheet.kind === 'check') h = `<h2>Удалённая проверка</h2><p class="hint">Напишите, что нужно проверить. Диспетчер увидит просьбу и передаст её удалённому специалисту.</p><textarea id="ask" placeholder="Что проверить" aria-label="Что проверить"></textarea><button class="btn main" id="askgo" data-askgo="${t.num}">Отправить диспетчеру</button><button class="link" data-shut>Отмена</button>`;
-  if (sheet.kind === 'menu') h = `<h2>${esc(S.me)}</h2><p class="hint">Версия ${esc(S.version)}</p>${S.battery ? '' : '<button class="btn" data-batt="1">Разрешить работу в фоне</button>'}${S.notify ? '' : '<button class="btn" data-ntf="1">Включить уведомления</button>'}<button class="btn" data-update>Обновить сейчас</button><button class="btn" data-exit>Выйти</button><button class="link" data-shut>Закрыть</button>`;
+  if (sheet.kind === 'menu') h = `<h2>${esc(S.me)}</h2><p class="hint">Версия ${esc(S.version)}</p>${S.bg == null ? '' : `<button class="sw" data-bg="${S.bg ? 0 : 1}" role="switch" aria-checked="${!!S.bg}"><span><b>Работать в фоне</b><small>${S.bg ? 'О новой заявке телефон сообщит, даже если приложение закрыто' : 'Приложение работает, только пока открыто. О новых заявках напишет бот в Телеграме'}</small></span><i></i></button>`}${S.battery || S.bg === false ? '' : '<button class="btn" data-batt="1">Снять ограничение батареи</button><p class="hint">Без этого заявки могут приходить с опозданием.</p>'}${S.notify ? '' : '<button class="btn" data-ntf="1">Включить уведомления</button>'}<button class="btn" data-update>Обновить сейчас</button><button class="btn" data-exit>Выйти</button><button class="link" data-shut>Закрыть</button>`;
   if (sheet.kind === 'exit') h = `<h2>Выйти из приложения?</h2><p class="hint">${S.queue ? 'Не отправлено действий и фото: ' + S.queue + '. При выходе они пропадут.' : 'Чтобы войти снова, понадобится личный код.'}</p><button class="btn" data-exitgo>Выйти</button><button class="btn main" data-shut>Остаться</button>`;
   if (sheet.kind === 'done') {
     const need = !t.photos;
@@ -203,6 +204,7 @@ document.addEventListener('click', e => {
   if ((x = q('map'))) return App.map(x.dataset.map);
   if (q('notes')) { App.clearNotes(); return refresh(); }
   if ((x = q('install'))) return App.install();
+  if ((x = q('bg'))) return App.background(x.dataset.bg === '1');
   if ((x = q('batt'))) { if (x.dataset.batt === '1') App.battery(); else mem.set('batt', '1'); return refresh(); }
   if ((x = q('ntf'))) { if (x.dataset.ntf === '1') App.notifySettings(); else mem.set('ntf', '1'); return refresh(); }
   if (q('update')) { App.update(); shut(); return toast('Обновляю…'); }
