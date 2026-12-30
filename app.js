@@ -9,7 +9,7 @@ const STAGE = { go: ['go', '🚗 Еду'], here: ['go', '📍 На месте'],
 const hhmm = ms => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 const when = ms => new Date(ms).toDateString() === new Date().toDateString() ? hhmm(ms) : new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ', ' + hhmm(ms);
 const isFn = num => /^МСК-/.test(num); // замена ФН: прикладывают чеки и акты
-const ZONE = { ver: ['Москва', 'Москве'], mo: ['Московская область', 'Московской области'] }, zone = i => (ZONE[S.area] || ['Ярославль', 'Ярославлю'])[i];
+const ZONE = { ver: ['Москва', 'Москве'], vost: ['Москва Восток', 'Москве Восток'], mo: ['Московская область', 'Московской области'] }, zone = i => (ZONE[S.area] || ['Ярославль', 'Ярославлю'])[i];
 const isMan = t => !!t.easy; // клиент, для которого достаточно нажать «Выполнено», без актов и текста
 const bare = s => String(s || '').replace(/^Тема:\s*/i, '');
 
