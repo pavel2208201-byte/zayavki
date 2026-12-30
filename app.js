@@ -9,6 +9,7 @@ const STAGE = { go: ['go', '🚗 Еду'], here: ['go', '📍 На месте'],
 const hhmm = ms => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 const when = ms => new Date(ms).toDateString() === new Date().toDateString() ? hhmm(ms) : new Date(ms).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ', ' + hhmm(ms);
 const isFn = num => /^МСК-/.test(num); // замена ФН: прикладывают чеки и акты
+const ZONE = { ver: ['Москва', 'Москве'], mo: ['Московская область', 'Московской области'] }, zone = i => (ZONE[S.area] || ['Ярославль', 'Ярославлю'])[i];
 const isMan = t => !!t.easy; // клиент, для которого достаточно нажать «Выполнено», без актов и текста
 const bare = s => String(s || '').replace(/^Тема:\s*/i, '');
 
@@ -42,6 +43,7 @@ function cardAll(t) {
   if (me) tags.push(['good', '🧰 На мне']); else if (t.eng) tags.push(['', (t.stage === 'done' ? '✅ ' : '👷 ') + t.eng]);
   else if (t.asked) tags.push(['go', '⏳ Назначаю на вас']);
   if (t.check === 'wait') tags.push(['', '🔍 На удалённой проверке']); else if (t.check === 'remote') tags.push(['good', '✅ Решена удалённо']);
+  if (t.reg === 'msk' && t.z === '') tags.push(['warm', '❓ Магазин не распределён']);
   let act = '';
   if (on) {
     if (me) act = `<button class="btn main" data-tomine="${t.num}">Открыть в «Заявки на мне»</button>`;
@@ -92,7 +94,7 @@ function render() {
   if (!S.ready) { if (S.kicked) $('why').textContent = S.kicked + ' Неотправленное сохранено и уйдёт после входа.'; $('sheet').hidden = true; sheet = null; return; }
   const all = S.all || [], mine = S.mine || [], by = (a, b) => (a.due || 9e15) - (b.due || 9e15);
   const work = mine.filter(t => t.stage !== 'done').length;
-  $('title').textContent = tab === 'all' ? 'Все заявки, ' + (S.area === 'ver' ? 'Москва' : 'Ярославль') : 'Заявки на мне';
+  $('title').textContent = tab === 'all' ? 'Все заявки, ' + zone(0) : 'Заявки на мне';
   $('nall').textContent = all.length || ''; $('nmine').textContent = work || ''; $('nmine').className = work ? 'hot' : '';
   document.querySelectorAll('nav button').forEach(b => { b.className = b.dataset.tab === tab ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.tab === tab); });
   $('sync').className = S.online ? '' : 'bad';
@@ -107,7 +109,7 @@ function render() {
   if (!S.notify && !mem.get('ntf')) bar += '<div class="msg">Уведомления выключены: о новой заявке телефон не сообщит.\n<button data-ntf="1">Включить</button><button data-ntf="0">Не нужно</button></div>';
   if ($('bar').innerHTML !== bar) $('bar').innerHTML = bar;
   let h;
-  if (tab === 'all') h = all.slice().sort((a, b) => !!a.eng - !!b.eng || by(a, b)).map(cardAll).join('') || `<p class="empty">Открытых заявок по ${S.area === 'ver' ? 'Москве' : 'Ярославлю'} нет</p>`;
+  if (tab === 'all') h = all.slice().sort((a, b) => !!a.eng - !!b.eng || by(a, b)).map(cardAll).join('') || `<p class="empty">Открытых заявок по ${zone(1)} нет</p>`;
   else h = mine.slice().sort((a, b) => (a.stage === 'done') - (b.stage === 'done') || by(a.info || {}, b.info || {})).map(cardMine).join('') || '<p class="empty">На вас заявок нет.<br>Свободные смотрите во вкладке «Все заявки»: там можно назначить заявку на себя.</p>';
   if (shown !== tab + h) { shown = tab + h; $('list').innerHTML = h; }
   if (sheet) drawSheet(false);
