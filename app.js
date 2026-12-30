@@ -3,7 +3,8 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mem = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { /* не критично */ } } };
-let S = {}, tab = 'mine', open = { all: '', mine: '' }, sheet = null, shown = '';
+const NAV = document.querySelector('nav').innerHTML;
+let wasBoss = false, S = {}, tab = 'mine', open = { all: '', mine: '' }, sheet = null, shown = '';
 
 const STAGE = { go: ['go', '🚗 Еду'], here: ['go', '📍 На месте'], done: ['good', '✅ Выполнено'] };
 const hhmm = ms => new Date(ms).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
@@ -21,9 +22,9 @@ function left(due) {
 }
 
 // Общее: шапка карточки и описание заявки
-function top(t, x, tags) {
+function top(t, x, tags, on = open[tab] === t.num, no = '') {
   const l = left(x.due);
-  return `<button class="top" data-open="${t.num}" aria-expanded="${open[tab] === t.num}"><span class="ic">${gear.img(x.title || t.title, x.about, x.diag)}</span><span><span class="t">${esc(bare(x.title || t.title))}</span><span class="m">${esc([x.shop, x.street, x.city].filter(Boolean).join(', '))}</span>
+  return `<button class="top" data-open="${t.num}" aria-expanded="${on}"><span class="ic">${gear.img(x.title || t.title, x.about, x.diag)}</span><span><span class="t">${esc(bare(x.title || t.title))}</span>${no ? `<span class="no">${esc(no)}</span>` : ''}<span class="m">${esc([x.shop, x.street, x.city].filter(Boolean).join(', '))}</span>
     <span class="tags">${tags.map(g => `<span class="tag ${g[0]}">${esc(g[1])}</span>`).join('')}${x.due && t.stage !== 'done' ? `<span class="tag ${l[0]}">${l[1] + l[2]}</span>` : ''}</span></span></button>`;
 }
 function about(t, x) {
@@ -92,22 +93,29 @@ function render() {
   document.documentElement.dataset.theme = S.dark === false ? 'light' : 'dark';
   $('login').hidden = !!S.ready; $('app').hidden = !S.ready;
   if (!S.ready) { if (S.kicked) $('why').textContent = S.kicked + ' Неотправленное сохранено и уйдёт после входа.'; $('sheet').hidden = true; sheet = null; return; }
+  const boss = S.role === 'disp';
+  if (boss !== wasBoss) { wasBoss = boss; disp.reset(); shown = ''; if (!boss) document.querySelector('nav').innerHTML = NAV; }
+  document.body.classList.toggle('boss', boss);
+  $('dtop').hidden = $('find').hidden = $('plus').hidden = !boss;
   const all = S.all || [], mine = S.mine || [], by = (a, b) => (a.due || 9e15) - (b.due || 9e15);
+  if (!boss) {
   const work = mine.filter(t => t.stage !== 'done').length;
   $('title').textContent = tab === 'all' ? 'Все заявки, ' + zone(0) : 'Заявки на мне';
   $('nall').textContent = all.length || ''; $('nmine').textContent = work || ''; $('nmine').className = work ? 'hot' : '';
   document.querySelectorAll('nav button').forEach(b => { b.className = b.dataset.tab === tab ? 'on' : ''; b.setAttribute('aria-pressed', b.dataset.tab === tab); });
+  }
   $('sync').className = S.online ? '' : 'bad';
   $('sync').textContent = S.online ? (S.synced ? 'Обновлено ' + when(S.synced) : 'Загружаю…') : 'Нет связи. Показано на ' + (S.synced ? when(S.synced) : '—');
   let bar = '';
   (S.notes || []).forEach(n => { bar += `<div class="msg"><b>Заявка ${esc(n.num)}: ${{ ask: 'не назначена на вас', stage: 'этап не отмечен', photo: 'фото не принято', done: 'не отмечена выполненной', check: 'просьба проверить не принята' }[n.app] || 'не принято'}</b>\n${esc(n.why)}${n.text ? '\nВаш текст: ' + esc(n.text) : ''}</div>`; });
   if (bar) bar = bar.replace(/<\/div>$/, '\n<button data-notes>Понятно</button></div>');
   if (!S.online && S.queue) bar += `<div class="msg">Ждёт отправки: ${S.queue}. ${S.web ? 'Как появится связь, откройте «Заявки»: всё уйдёт само.' : 'Уйдёт само, когда появится связь. Приложение можно закрыть.'}</div>`;
-  if (tab === 'all' && S.at && Date.now() - S.at > 20 * 60000) bar += `<div class="msg">Список от ${when(S.at)}. Он обновляется, пока у диспетчера открыта программа.</div>`;
+  if ((boss || tab === 'all') && S.at && Date.now() - S.at > 20 * 60000) bar += `<div class="msg">Список от ${when(S.at)}. Он обновляется, пока на компьютере диспетчера открыта программа.</div>`;
   if (S.upd) bar = `<div class="msg upd"><b>🆕 Вышла версия ${esc(S.upd)}</b>\n${S.updWhy ? esc(S.updWhy) : 'Обновление уже скачано. Код вводить снова не нужно.'}\n<button data-install>Обновить</button></div>` + bar;
-  if (!S.battery && S.bg !== false && !mem.get('batt')) bar += '<div class="msg">Чтобы новые заявки приходили без опозданий, снимите ограничение батареи.\n<button data-batt="1">Разрешить</button><button data-batt="0">Не сейчас</button></div>';
+  if (!S.battery && S.bg !== false && !mem.get('batt')) bar += '<div class="msg">Чтобы заявки приходили без опозданий, снимите ограничение батареи.\n<button data-batt="1">Разрешить</button><button data-batt="0">Не сейчас</button></div>';
   if (!S.notify && !mem.get('ntf')) bar += '<div class="msg">Уведомления выключены: о новой заявке телефон не сообщит.\n<button data-ntf="1">Включить</button><button data-ntf="0">Не нужно</button></div>';
   if ($('bar').innerHTML !== bar) $('bar').innerHTML = bar;
+  if (boss) return disp.render(() => { if (sheet) drawSheet(false); });
   let h;
   if (tab === 'all') h = all.slice().sort((a, b) => !!a.eng - !!b.eng || by(a, b)).map(cardAll).join('') || `<p class="empty">Открытых заявок по ${zone(1)} нет</p>`;
   else h = mine.slice().sort((a, b) => (a.stage === 'done') - (b.stage === 'done') || by(a.info || {}, b.info || {})).map(cardMine).join('') || '<p class="empty">На вас заявок нет.<br>Свободные смотрите во вкладке «Все заявки»: там можно назначить заявку на себя.</p>';
@@ -118,7 +126,7 @@ function render() {
 function refresh() { try { S = JSON.parse(App.state()); } catch (e) { return; } render(); }
 function act(o, ok) { const e = App.act(JSON.stringify(o)); if (e) return toast(e); if (ok) toast(ok); refresh(); }
 function toast(t) { const el = $('toast'); el.textContent = t; el.className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(() => { el.className = ''; }, 3500); }
-function openMine(num) { tab = 'mine'; if (num) open.mine = num; refresh(); $('list').scrollTop = 0; const el = document.querySelector(`[data-open="${num}"]`); if (el) el.scrollIntoView({ block: 'start' }); }
+function openMine(num) { if (S.role === 'disp') return disp.goTo(num); tab = 'mine'; if (num) open.mine = num; refresh(); $('list').scrollTop = 0; const el = document.querySelector(`[data-open="${num}"]`); if (el) el.scrollIntoView({ block: 'start' }); }
 
 // ── нижняя панель: фото, «выполнено», меню ──
 function show(s) { sheet = s; $('sheet').hidden = false; drawSheet(true); }
@@ -126,13 +134,14 @@ function shut() { sheet = null; $('sheet').hidden = true; }
 const mineOf = num => (S.mine || []).find(t => t.num === num);
 
 function drawSheet(first) {
+  if (sheet.kind.startsWith('x-')) return disp.sheet(sheet, first);
   const t = sheet.num && mineOf(sheet.num);
   if (sheet.num && !t) { shut(); return toast('Эта заявка уже не на вас'); }
   let h = '';
   if (sheet.kind === 'pics') h = `<h2>Фото и акты</h2><p class="hint">Можно несколько. Они сразу уйдут диспетчеру, а без связи — когда она появится.</p><button class="btn main" data-camera="${t.num}">📷 Сфотографировать</button><button class="btn" data-gallery="${t.num}">🖼️ Выбрать из галереи</button><button class="link" data-shut>Отмена</button>`;
   if (sheet.kind === 'offs') h = `<h2>${isFn(t.num) ? 'Чеки и акты' : 'Акт замены оборудования'}</h2><p class="hint">${isFn(t.num) ? 'Можно несколько фото. Они уйдут диспетчеру и в чат замены ФН.' : 'Можно несколько фото. Диспетчер увидит, что это акт замены.'}</p><button class="btn main" data-camera="${t.num}|off">📷 Сфотографировать</button><button class="btn" data-gallery="${t.num}|off">🖼️ Выбрать из галереи</button><button class="link" data-shut>Отмена</button>`;
   if (sheet.kind === 'check') h = `<h2>Удалённая проверка</h2><p class="hint">Напишите, что нужно проверить. Диспетчер увидит просьбу и передаст её удалённому специалисту.</p><textarea id="ask" placeholder="Что проверить" aria-label="Что проверить"></textarea><button class="btn main" id="askgo" data-askgo="${t.num}">Отправить диспетчеру</button><button class="link" data-shut>Отмена</button>`;
-  if (sheet.kind === 'menu') h = `<h2>${esc(S.me)}</h2><p class="hint">Версия ${esc(S.version)}</p>${S.bg == null ? '' : `<button class="sw" data-bg="${S.bg ? 0 : 1}" role="switch" aria-checked="${!!S.bg}"><span><b>Работать в фоне</b><small>${S.bg ? 'О новой заявке телефон сообщит, даже если приложение закрыто' : 'Приложение работает, только пока открыто. О новых заявках напишет бот в Телеграме'}</small></span><i></i></button>`}${S.battery || S.bg === false ? '' : '<button class="btn" data-batt="1">Снять ограничение батареи</button><p class="hint">Без этого заявки могут приходить с опозданием.</p>'}${S.notify ? '' : '<button class="btn" data-ntf="1">Включить уведомления</button>'}<button class="btn" data-update>Обновить сейчас</button><button class="btn" data-exit>Выйти</button><button class="link" data-shut>Закрыть</button>`;
+  if (sheet.kind === 'menu') h = `<h2>${esc(S.me)}</h2><p class="hint">Версия ${esc(S.version)}</p>${S.bg == null ? '' : `<button class="sw" data-bg="${S.bg ? 0 : 1}" role="switch" aria-checked="${!!S.bg}"><span><b>Работать в фоне</b><small>${S.bg ? (S.role === 'disp' ? 'Телефон сообщит о новых заявках, сроках и ответах, даже если приложение закрыто' : 'О новой заявке телефон сообщит, даже если приложение закрыто') : S.role === 'disp' ? 'Приложение работает, только пока открыто. Закрытое оно ни о чём не сообщит' : 'Приложение работает, только пока открыто. О новых заявках напишет бот в Телеграме'}</small></span><i></i></button>`}${S.battery || S.bg === false ? '' : '<button class="btn" data-batt="1">Снять ограничение батареи</button><p class="hint">Без этого заявки могут приходить с опозданием.</p>'}${S.notify ? '' : '<button class="btn" data-ntf="1">Включить уведомления</button>'}<button class="btn" data-update>Обновить сейчас</button><button class="btn" data-exit>Выйти</button><button class="link" data-shut>Закрыть</button>`;
   if (sheet.kind === 'exit') h = `<h2>Выйти из приложения?</h2><p class="hint">${S.queue ? 'Не отправлено действий и фото: ' + S.queue + '. При выходе они пропадут.' : 'Чтобы войти снова, понадобится личный код.'}</p><button class="btn" data-exitgo>Выйти</button><button class="btn main" data-shut>Остаться</button>`;
   if (sheet.kind === 'done') {
     const need = !t.photos;
@@ -152,6 +161,7 @@ function drawSheet(first) {
 }
 function check() { const b = $('send'); if (!b) return; const t = mineOf(sheet.num); b.disabled = !$('txt').value.trim() || !(t.photos || ($('why2') && $('why2').value.trim())); }
 document.addEventListener('input', e => {
+  if (S.role === 'disp' && disp.input(e)) return;
   if (!sheet || !sheet.num) { if (e.target.id === 'code') { const v = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8); e.target.value = v.length > 4 ? v.slice(0, 4) + '-' + v.slice(4) : v; } return; }
   if (e.target.id === 'ask') { mem.set('q' + sheet.num, e.target.value); $('askgo').disabled = !e.target.value.trim(); return; }
   if (e.target.id === 'txt') mem.set('d' + sheet.num, e.target.value);
@@ -175,6 +185,7 @@ $('code').addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
 document.addEventListener('click', e => {
   const q = a => { const x = e.target.closest('[data-' + a + ']'); return x && !x.disabled ? x : null; };
   let x;
+  if (S.role === 'disp' && disp.click(e)) return;
   if ((x = q('tab'))) { if (tab === x.dataset.tab) $('list').scrollTop = 0; else { tab = x.dataset.tab; render(); $('list').scrollTop = 0; } return; }
   if (e.target.closest('#menu')) return show({ kind: 'menu' });
   if ((x = q('open'))) { const n = x.dataset.open; open[tab] = open[tab] === n ? '' : n; return render(); }
@@ -217,10 +228,12 @@ document.addEventListener('click', e => {
 
 // Кнопка «Назад» телефона: true — обработали сами
 function back() {
+  if (S.role === 'disp' && disp.back()) return true;
   if (sheet) { shut(); return true; }
-  if (S.ready && open[tab]) { open[tab] = ''; render(); return true; }
+  if (S.ready && S.role !== 'disp' && open[tab]) { open[tab] = ''; render(); return true; }
   return false;
 }
+const disp = window.Disp({ $, esc, mem, bare, left, top, about, show, shut, toast, refresh, when, state: () => S, sheet: () => sheet });
 Object.assign(window, { refresh, toast, openMine, loggedIn, back });
 refresh();
 { const n = App.opened(); if (n) openMine(n); }

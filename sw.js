@@ -1,5 +1,5 @@
 // Чтобы «Заявки» открывались и без связи: сначала берём свежее с сайта, без связи — сохранённое
-const BOX = 'zayavki', FILES = ['./', 'app.css', 'web.css', 'app.js', 'web.js', 'gear.js', 'icon.png', 'manifest.webmanifest', 'icons/180.png', 'icons/192.png', ...'pos reg scan tsd scale floor mfu cart label mobile price fn keys monitor pc server net sound drawer tool'.split(' ').map(x => 'ic/' + x + '.png')];
+const BOX = 'zayavki', FILES = ['./', 'app.css', 'web.css', 'app.js', 'web.js', 'csi.js', 'disp.js', 'gear.js', 'icon.png', 'manifest.webmanifest', 'icons/180.png', 'icons/192.png', ...'pos reg scan tsd scale floor mfu cart label mobile price fn keys monitor pc server net sound drawer tool'.split(' ').map(x => 'ic/' + x + '.png')];
 self.addEventListener('install', e => e.waitUntil(caches.open(BOX).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

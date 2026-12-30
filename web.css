@@ -9,3 +9,4 @@ nav{padding-bottom:env(safe-area-inset-bottom)}
 #login{padding-top:calc(24px + env(safe-area-inset-top));justify-content:safe center}
 #home{max-width:340px;margin:6px 0 18px;padding:14px 16px;border-radius:12px;background:var(--panel);text-align:left;line-height:1.45}
 #home ol{margin:8px 0 0;padding-left:22px} #home li{margin:4px 0} #home p{margin-top:10px;font-size:14.5px}
+.vt{padding-top:calc(8px + env(safe-area-inset-top))} .vg{padding-bottom:env(safe-area-inset-bottom)}

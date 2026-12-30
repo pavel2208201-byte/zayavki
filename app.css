@@ -63,3 +63,30 @@ textarea{min-height:110px;margin-top:10px;resize:none;display:block}
 #toast{position:fixed;left:16px;right:16px;top:72px;z-index:9;box-shadow:0 6px 24px rgba(0,0,0,.35);background:var(--ink);color:var(--bg);border-radius:10px;padding:12px 14px;opacity:0;pointer-events:none;transition:opacity .15s;white-space:pre-line}
 #toast.on{opacity:1}
 @media (max-width:340px){.two{grid-template-columns:1fr}}
+/* диспетчер */
+.hb{display:flex;margin-right:-12px} .hb button{width:46px;height:48px;text-align:center;font-size:20px;color:var(--soft)} #menu{margin:0} #plus{font-size:26px;color:var(--main)}
+#dtop{padding:0 0 4px;flex:none}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:0 12px 7px;scrollbar-width:none} .chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:38px;padding:7px 12px;border-radius:19px;background:var(--panel);border:1px solid var(--line);font-size:14.5px;white-space:nowrap;color:var(--soft)}
+.chip b,.segs b{color:var(--ink);font-variant-numeric:tabular-nums;margin-left:2px} .chip.hot b{color:var(--hot)} .chip.warm b{color:var(--warm)}
+.chip.on{background:var(--pick);border-color:var(--main);color:var(--ink)}
+.fire{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--hot);margin-left:6px;vertical-align:middle}
+.segs{display:grid;grid-template-columns:repeat(3,1fr);margin:0 12px 8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.segs button{min-height:42px;text-align:center;font-size:14.5px;color:var(--soft);padding:4px} .segs button + button{border-left:1px solid var(--line)} .segs .on{background:var(--pick);color:var(--ink);font-weight:600}
+#dq{margin:0 12px 8px;width:calc(100% - 24px)} .hint.in{margin:0 16px 8px}
+.boss nav{grid-template-columns:repeat(5,1fr)} .boss nav button{font-size:12.5px;padding:6px 1px} .boss nav span{position:absolute;top:4px;left:calc(50% + 7px);margin:0;font-size:12px;line-height:18px;min-width:18px;padding:0 5px;border-radius:9px;background:var(--bg);color:var(--ink);text-align:center} .boss nav span.hot{background:var(--grad);color:var(--main-ink)}
+.grp{font-size:15px;font-weight:600;color:var(--soft);margin:12px 4px 7px} .grp:first-child{margin-top:4px}
+.card.good{border-left-color:var(--good)}
+.top .no{display:block;color:var(--main);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
+.note.plain{background:var(--bg)} .note .lft{text-align:left;width:auto;min-height:36px;margin:2px 0 -6px}
+button.pic{padding:0} .pic span{display:flex;height:100%;align-items:center;justify-content:center;font-size:22px;color:var(--soft)}
+.engs{max-height:46vh;overflow:auto;margin-top:12px}
+.eng{display:grid;grid-template-columns:22px minmax(0,1fr);gap:11px;align-items:center;width:100%;min-height:54px;padding:7px 10px;border-radius:10px} .eng.on{background:var(--pick)}
+.eng i{width:22px;height:22px;border-radius:50%;border:2px solid var(--soft)} .eng.on i{border:7px solid var(--main)} .eng small{display:block;color:var(--soft);font-size:13.5px}
+.box label{display:block;margin-top:14px;color:var(--soft);font-size:14.5px} .box label input,.box label textarea{color:var(--ink);font-size:16px;margin-top:5px} .box .err{color:var(--hot);margin-top:10px} .box .err:empty{display:none}
+.box .btn small{font-weight:400;opacity:.8} .cls{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px} .big{font-size:30px;font-weight:700;margin:12px 0 2px;font-variant-numeric:tabular-nums} #xq{margin-top:12px} input[type=date]{min-height:50px;-webkit-appearance:none;appearance:none}
+#xpar .note{max-height:34vh;overflow:auto}
+#view{position:fixed;top:0;right:0;bottom:0;left:0;z-index:7;background:#05070f;color:#fff;display:flex;flex-direction:column}
+.vt{display:flex;gap:4px;align-items:center;padding:8px 6px 8px 16px;font-size:15px} .vt span{flex:1;min-width:0} .vt button{min-height:46px;padding:0 11px;font-weight:600;color:#a9c0ff}
+.vb{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:auto} .vb img,.vb video{max-width:100%;max-height:100%} .vb p{padding:24px;text-align:center} .vb .soft{width:100%;opacity:.6;object-fit:contain} .vb.zoom{display:block} .vb.zoom img{max-width:none;max-height:none;width:260%}
+.vn{padding:8px 16px;font-size:15px;max-height:22vh;overflow:auto} .vg{display:grid;grid-template-columns:1fr 1fr} .vg button{min-height:56px;font-size:30px;text-align:center;color:#fff} .vg button:disabled{opacity:.25}

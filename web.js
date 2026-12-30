@@ -1,7 +1,7 @@
 // То, что в приложении для Android делает сам телефон: память, очередь отправки, камера. Экраны рисует app.js
 'use strict';
 (() => {
-const VERSION = '1.5', LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const VERSION = '1.6', LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const URL_ = LOCAL && new URLSearchParams(location.search).get('api') || 'https://script.google.com/macros/s/AKfycbz0_2oh0vH168yHJ4vGw4oXnWgwKB0abm5weFyZe9D9LkFcyOBKEe7pE2sv3rS4Daj-8w/exec';
 const $ = id => document.getElementById(id);
 const parse = (s, d) => { try { return JSON.parse(s); } catch (e) { return d; } };
@@ -75,7 +75,7 @@ async function flush() {
   }
 }
 function accept(r) {
-  const was = state.mine || [];
+  const was = state.mine || [], all = state.all || [];
   state = r; state.synced = Date.now(); fullAt = Date.now();
   const mine = r.mine || [], nums = mine.map(t => t.num);
   const keep = new Set([...nums, ...queue.map(o => o.num)]);
@@ -83,6 +83,16 @@ function accept(r) {
   const fresh = mine.filter(t => !known.includes(t.num)), say = [];
   fresh.forEach(t => say.push('🆕 Вам назначена заявка\n' + (t.title || t.num).replace(/^Тема:\s*/i, '')));
   mine.forEach(t => { const o = was.find(x => x.num === t.num); if (o && t.check && t.check + t.comment !== o.check + o.comment) say.push({ remote: 'Проверка: решено удалённо', visit: 'Проверка: нужен выезд' }[t.check] || 'Ответ с удалённой проверки'); });
+  // диспетчеру, пока страница открыта: новая заявка, просьба, ответ с проверки, выполнено
+  if (r.role === 'disp' && all.length) r.all.forEach(t => {
+    const o = all.find(x => x.num === t.num), tell = s => say.push(s + '\n' + (t.title || '').replace(/^Тема:\s*/i, '') + '\n' + t.shop);
+    if (!o) return t.man ? 0 : tell('🆕 Новая заявка');
+    if (t.self && !o.eng && t.eng) tell('🙋 ' + t.eng + ' взял заявку на себя');
+    if (t.want && (o.want || {}).at !== t.want.at) tell('🔍 ' + t.eng + ' просит проверить удалённо');
+    if (t.stage === 'done' && o.stage !== 'done') tell('✅ ' + t.eng + ' выполнил заявку');
+    if (t.check && t.check + t.comment !== o.check + o.comment) tell({ remote: 'Проверка: решено удалённо', visit: 'Проверка: нужен выезд' }[t.check] || 'Ответ с удалённой проверки');
+  });
+  if (say.length > 3) say.splice(3, say.length, 'И ещё: ' + (say.length - 3));
   known = nums; soft(put('known', known)); soft(put('state', state));
   return say;
 }
@@ -90,7 +100,7 @@ async function once() {
   if (!code) return;
   try {
     await flush();
-    const r = await post({ app: 'sync', code, rev: Date.now() - fullAt > 600000 ? '' : state.rev || '' }, 40000);
+    const r = await post({ app: 'sync', d: 1, code, rev: Date.now() - fullAt > 600000 ? '' : state.rev || '' }, 40000);
     allowed(r);
     if (!r.ok) throw new Error(r.error || 'сервер не ответил');
     if (!code) return; // успели выйти
@@ -149,7 +159,7 @@ window.App = {
   async login(c) {
     let err = '';
     try {
-      const r = await post({ app: 'sync', code: c }, 40000);
+      const r = await post({ app: 'sync', d: 1, code: c }, 40000);
       if (!r.ok) err = r.error || 'Сервер не ответил, попробуйте ещё раз';
       else { code = c; kicked = ''; online = true; known = (r.mine || []).map(t => t.num); await soft(put('code', code)); accept(r); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); }
     } catch (e) { err = 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.'; }
@@ -166,6 +176,13 @@ window.App = {
     return true;
   },
   clearNotes() { notes = []; soft(del('notes')); },
+  async call(id, json) { let r; try { r = await post({ ...JSON.parse(json), d: 1, code }, 150000); } catch (e) { r = { ok: false, error: 'нет связи с сервером. Проверьте интернет и повторите' }; } window.got(id, r); },
+  kick: () => kick(),
+  async save(name, mime, data) {
+    const f = new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], name, { type: mime });
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  },
   update() { fullAt = 0; kick(); newer(true); },
   install() {}, battery() {}, notifySettings() {},
   dial: n => go('tel:' + n.replace(/[^\d+]/g, '')),
