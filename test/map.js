@@ -82,8 +82,8 @@ async function route() {
 }
 const wayUrl = () => 'https://yandex.ru/maps/?rtt=auto&rtext=~' + way.l.map(g => g.p[0] + ',' + g.p[1]).join('~');
 // Узкая полоска внизу: карту почти не закрывает. Потянули вверх или нажали — раскрылась целиком
-const head = (title, sub, button) => `<div class="mhead" data-mfull><i class="grab"></i><div><b>${esc(title)}</b><span>${sub}</span></div>${button || ''}</div>`;
-const act = t => t.eng || !t.num ? '' : boss() ? `<button class="btn main" data-deng="${esc(t.num)}">Назначить</button>` : t.asked ? '<small>⏳ Беру…</small>' : `<button class="btn main" data-ask="${esc(t.num)}">Взять</button>`;
+const head = (title, sub, button, where) => `<div class="mhead" data-mfull><i class="grab"></i><div><b>${esc(title)}</b>${where ? `<span class="where">${esc(where)}</span>` : ''}<span>${sub}</span></div>${button || ''}</div>`;
+const act = t => t.eng || !t.num ? '' : boss() ? `<button class="btn main" data-deng="${esc(t.num)}">Назначить ${esc(name(t))}</button>` : t.asked ? '<small>⏳ Беру…</small>' : `<button class="btn main" data-ask="${esc(t.num)}">Взять ${esc(name(t))}</button>`;
 function wayPanel() {
   if (way.busy) return head('Маршрут', 'Смотрю, где вы сейчас…');
   let at = way.me, sum = 0;
@@ -134,6 +134,7 @@ function render() {
     if (c) c.g.push(g); else groups.push({ xy, g: [g] });
   });
   if (pick && pick !== '?' && pick !== 'way' && !groups.some(c => idOf(c) === pick)) pick = '';
+  $('mapc').classList.toggle('chosen', !!pick && pick !== '?' && pick !== 'way');
   const h = JSON.stringify([pick, groups.map(c => c.g.map(g => [g.id, g.l.map(x => [x.t.num, x.k, late(x.t)])]))]);
   if (shown !== h) {
     shown = h; layer.clearLayers();
@@ -156,7 +157,7 @@ function render() {
   else if (l.length) {
     const t = l[0], one = l.length === 1 && pick !== '?', rough = pick !== '?' && l.some(x => pts[x.num][2] < 2), d = left(l.reduce((a, x) => x.due && (!a || x.due < a) ? x.due : a, 0));
     pan = head(one ? name(t) + '. ' + bare(t.title) : pick === '?' ? 'Нет на карте: ' + l.length : [...new Set(l.map(name))].join(', ') + '. Заявок: ' + l.length,
-      pick === '?' ? (wait && lookErr ? 'Поиск адресов не отвечает, откройте карту позже' : wait ? 'Адреса ещё ищутся' : 'Эти адреса не нашлись') : `<i class="${d[0]}">${esc(d.slice(1).join(''))}</i>${one && t.eng && boss() ? ', ' + esc(t.eng) : ''}${rough ? ', место примерное' : ''}`, one ? act(t) : '')
+      pick === '?' ? (wait && lookErr ? 'Поиск адресов не отвечает, откройте карту позже' : wait ? 'Адреса ещё ищутся' : 'Эти адреса не нашлись') : `<i class="${d[0]}">${esc(d.slice(1).join(''))}</i>${one && t.eng && boss() ? ', ' + esc(t.eng) : ''}${rough ? ', место примерное' : ''}`, one ? act(t) : '', pick !== '?' && [t.street, t.city].filter(Boolean).join(', '))
       + (full ? `<div class="mfull">${l.map(x => `<div class="mt">${one ? '' : `<div class="mrow"><div><b>${esc(name(x))}. ${esc(bare(x.title))}</b><span class="${left(x.due)[0]}">${esc(left(x.due).slice(1).join(''))}${x.eng && boss() ? ', ' + esc(x.eng) : ''}</span></div>${act(x)}</div>`}${about(x, x)}<button class="link" data-mopen="${esc(x.num)}">Открыть заявку в списке</button></div>`).join('')}</div>` : '');
   }
   if (shownPan !== pan) { shownPan = pan; $('mpan').innerHTML = pan; $('mpan').hidden = !pan; map.invalidateSize({ pan: false }); }

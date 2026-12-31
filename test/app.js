@@ -190,7 +190,7 @@ document.addEventListener('click', e => {
   if ((x = q('tab'))) { if (tab === x.dataset.tab) $('list').scrollTop = 0; else { tab = x.dataset.tab; render(); $('list').scrollTop = 0; } return; }
   if (e.target.closest('#menu')) return show({ kind: 'menu' });
   if ((x = q('open'))) { const n = x.dataset.open; open[tab] = open[tab] === n ? '' : n; return render(); }
-  if ((x = q('ask'))) return act({ app: 'ask', num: x.dataset.ask }, S.online ? 'Назначаю на вас…' : 'Нет связи. Назначу, когда появится');
+  if ((x = q('ask'))) return act({ app: 'ask', num: x.dataset.ask }, S.online ? 'Берёте заявку: ' + (t => t ? [t.shop, t.street].filter(Boolean).join(', ') : x.dataset.ask)((S.all || []).find(t => t.num === x.dataset.ask)) : 'Нет связи. Назначу, когда появится');
   if ((x = q('tomine'))) return openMine(x.dataset.tomine);
   if ((x = q('stage'))) return act({ app: 'stage', num: x.dataset.num, stage: x.dataset.stage }, { go: 'Диспетчер увидит, что вы едете', here: 'Диспетчер увидит, что вы на месте', back: 'Заявка снова в работе' }[x.dataset.stage]);
   if ((x = q('check'))) return show({ kind: 'check', num: x.dataset.check });
