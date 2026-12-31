@@ -134,7 +134,6 @@ function render() {
     if (c) c.g.push(g); else groups.push({ xy, g: [g] });
   });
   if (pick && pick !== '?' && pick !== 'way' && !groups.some(c => idOf(c) === pick)) pick = '';
-  $('mapc').classList.toggle('chosen', !!pick && pick !== '?' && pick !== 'way');
   const h = JSON.stringify([pick, groups.map(c => c.g.map(g => [g.id, g.l.map(x => [x.t.num, x.k, late(x.t)])]))]);
   if (shown !== h) {
     shown = h; layer.clearLayers();
