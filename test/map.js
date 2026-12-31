@@ -2,7 +2,9 @@
 'use strict';
 window.MapView = kit => {
 const { $, esc, mem, about, bare, left, call, wait: bridge, go, state } = kit;
-let on = false, map = null, layer = null, pts = {}, none = [], wait = 0, rev = '', loading = false, err = '', timer = 0, pick = '', hide = new Set(), shown = '', shownBar = '', shownPan = '', shownWay = 'null', fitted = false, bad = 0, seeking = false, lookErr = false, way = null, line = null, full = false, zone = '';
+let on = false, map = null, layer = null, pts = {}, none = [], wait = 0, rev = '', loading = false, err = '', timer = 0, pick = '', hide = new Set(), shown = '', shownBar = '', shownPan = '', shownWay = 'null', fitted = false, bad = 0, seeking = false, lookErr = false, way = null, line = null, full = false, zone = '', homed = null;
+// Куда смотреть, когда заявок в направлении нет
+const HOME = { '': [56.4, 38.4, 7], ver: [55.75, 37.62, 11], vost: [55.77, 37.84, 11], mo: [55.75, 37.62, 8], yar: [57.63, 39.87, 11] };
 const ZONES = [['', 'Все'], ['ver', 'Центр'], ['vost', 'Восток'], ['mo', 'Область'], ['yar', 'Ярославль']];
 const inZone = (t, z) => !z || t.z === z || (t.z === '' && z !== 'yar');
 const KIND = { free: ['hot', 'Без инженера', 'Свободные'], check: ['warm', 'На проверке'], mine: ['go', 'На мне'], busy: ['go', 'Назначены'] };
@@ -90,7 +92,7 @@ function wayPanel() {
     + (full ? `<div class="mfull"><ol class="way">${li}</ol><p class="hint">${way.me ? 'Порядок от вас, самый короткий.' : 'Где вы сейчас, узнать не удалось. Порядок самый короткий между магазинами.'} Дорогу построят Яндекс Карты.</p></div>` : '');
 }
 function open() {
-  on = true; pick = ''; way = null; lookErr = false; full = false; zone = boss() ? mem.get('mz') || '' : ''; fitted = false; bad = 0; shown = shownBar = shownPan = '';
+  on = true; pick = ''; way = null; lookErr = false; full = false; homed = null; zone = boss() ? mem.get('mz') || '' : ''; fitted = false; bad = 0; shown = shownBar = shownPan = '';
   $('mapv').hidden = false;
   if (!map) {
     map = L.map('mapc', { zoomControl: false, attributionControl: true, minZoom: 5, maxZoom: 18 }).setView([55.75, 37.62], 9);
@@ -117,13 +119,14 @@ function render() {
   const all = items(), n = {}, every = boss() ? (state().all || []).filter(t => kind(t)) : [];
   all.forEach(x => { n[x.k] = (n[x.k] || 0) + 1; });
   const lost = all.filter(x => none.includes(x.t.num)).map(x => x.t);
-  const tl = trip().length, bar = `${boss() ? `<div class="zones">${ZONES.map(([z, nm]) => { const g = every.filter(t => inZone(t, z)); return `<button data-mz="${z}" aria-pressed="${z === zone}" class="${z === zone ? 'on' : ''}">${nm}<b>${g.length}</b></button>`; }).join('')}</div>` : ''}<div class="chips">${tl ? `<button class="chip ${pick === 'way' ? 'on' : ''}" data-mway>🧭 Маршрут по моим <b>${tl}</b></button>` : ''}${Object.keys(KIND).filter(k => n[k]).map(k => `<button class="chip ${hide.has(k) ? '' : 'on'}" aria-pressed="${!hide.has(k)}" data-mk="${k}"><i class="dot ${KIND[k][0]}"></i>${boss() ? KIND[k][1] : KIND[k][2] || KIND[k][1]} <b>${n[k]}</b></button>`).join('')}${lost.length ? `<button class="chip ${pick === '?' ? 'on' : ''}" data-mlost>${wait && !lookErr ? 'Ищу на карте' : 'Нет на карте'} <b>${lost.length}</b></button>` : ''}</div>${err ? `<p class="hint in">Точки не загрузились: ${esc(err)}</p>` : bad > 3 ? '<p class="hint in">Карта не загружается. Проверьте интернет.</p>' : !all.length ? '<p class="hint in">Открытых заявок нет</p>' : ''}`;
+  const tl = trip().length, bar = `${boss() ? `<div class="zones">${ZONES.map(([z, nm]) => { const g = every.filter(t => inZone(t, z)); return `<button data-mz="${z}" aria-pressed="${z === zone}" class="${z === zone ? 'on' : ''}">${nm}<b>${g.length}</b></button>`; }).join('')}</div>` : ''}<div class="chips">${tl ? `<button class="chip ${pick === 'way' ? 'on' : ''}" data-mway>🧭 Маршрут по моим <b>${tl}</b></button>` : ''}${Object.keys(KIND).filter(k => n[k]).map(k => `<button class="chip ${hide.has(k) ? '' : 'on'}" aria-pressed="${!hide.has(k)}" data-mk="${k}"><i class="dot ${KIND[k][0]}"></i>${boss() ? KIND[k][1] : KIND[k][2] || KIND[k][1]} <b>${n[k]}</b></button>`).join('')}${lost.length ? `<button class="chip ${pick === '?' ? 'on' : ''}" data-mlost>${wait && !lookErr ? 'Ищу на карте' : 'Нет на карте'} <b>${lost.length}</b></button>` : ''}</div>${err ? `<p class="hint in">Точки не загрузились: ${esc(err)}</p>` : bad > 3 ? '<p class="hint in">Карта не загружается. Проверьте интернет.</p>' : !all.length ? `<p class="hint in">${boss() && zone ? 'В этом направлении открытых заявок нет' : 'Открытых заявок нет'}</p>` : ''}`;
   if (shownBar !== bar) { shownBar = bar; $('mbar').innerHTML = bar; }
 
   const at = {};
   all.forEach(({ t, k }) => { const p = pts[t.num]; if (!p || hide.has(k)) return; const id = p[0].toFixed(4) + ',' + p[1].toFixed(4); (at[id] = at[id] || { id, p, l: [] }).l.push({ t, k }); });
   const places = Object.values(at);
   if (!fitted && places.length) { fitted = true; map.invalidateSize(); map.fitBounds(places.map(g => g.p), { padding: [46, 46], maxZoom: 13, animate: false }); }
+  else if (!fitted) { const z = boss() ? zone : state().area || ''; if (homed !== z && HOME[z]) { homed = z; map.invalidateSize(); map.setView(HOME[z].slice(0, 2), HOME[z][2], { animate: false }); } }
   // метки, которые на экране налезли бы друг на друга, собираем в одну: нажатие приближает
   const groups = [];
   places.forEach(g => {
@@ -165,7 +168,7 @@ function click(e) {
   if (!on) return false;
   if (e.target.closest('#mback')) { close(); return true; }
   if ((x = q('mk'))) { const k = x.dataset.mk; if (hide.has(k)) hide.delete(k); else hide.add(k); render(); return true; }
-  if ((x = q('mz'))) { zone = x.dataset.mz; mem.set('mz', zone); pick = ''; way = null; fitted = false; render(); return true; }
+  if ((x = q('mz'))) { zone = x.dataset.mz; mem.set('mz', zone); pick = ''; way = null; fitted = false; homed = null; render(); return true; }
   if (q('mlost')) { full = true; pick = pick === '?' ? '' : '?'; render(); return true; }
   if (q('mway')) { route(); return true; }
   if (q('mdrive')) { App.route(wayUrl()); return true; }
