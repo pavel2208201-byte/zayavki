@@ -236,7 +236,7 @@ function back() {
   return false;
 }
 const disp = window.Disp({ $, esc, mem, bare, left, top, about, show, shut, toast, refresh, when, state: () => S, sheet: () => sheet });
-const map = window.MapView({ $, esc, bare, left, show, call: disp.call, wait: disp.wait, state: () => S, go: num => {
+const map = window.MapView({ $, esc, mem, about, bare, left, show, call: disp.call, wait: disp.wait, state: () => S, go: num => {
   if (S.role === 'disp') return disp.goTo(num);
   tab = (S.mine || []).some(t => t.num === num) ? 'mine' : 'all'; open[tab] = num; refresh();
   const el = document.querySelector(`[data-open="${num}"]`); if (el) el.scrollIntoView({ block: 'start' });
