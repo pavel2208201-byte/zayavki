@@ -1,7 +1,7 @@
 // То, что в приложении для Android делает сам телефон: память, очередь отправки, камера. Экраны рисует app.js
 'use strict';
 (() => {
-const VERSION = '1.6', LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const VERSION = '2.7', LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const URL_ = LOCAL && new URLSearchParams(location.search).get('api') || 'https://script.google.com/macros/s/AKfycbz0_2oh0vH168yHJ4vGw4oXnWgwKB0abm5weFyZe9D9LkFcyOBKEe7pE2sv3rS4Daj-8w/exec';
 const $ = id => document.getElementById(id);
 const parse = (s, d) => { try { return JSON.parse(s); } catch (e) { return d; } };
@@ -178,6 +178,16 @@ window.App = {
   clearNotes() { notes = []; soft(del('notes')); },
   async call(id, json) { let r; try { r = await post({ ...JSON.parse(json), d: 1, code }, 150000); } catch (e) { r = { ok: false, error: 'нет связи с сервером. Проверьте интернет и повторите' }; } window.got(id, r); },
   kick: () => kick(),
+  // карта: точку адреса ищет сам телефон, место спрашиваем только по кнопке «Маршрут»
+  async geo(id, q) {
+    let r; try { const a = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=ru&accept-language=ru&q=' + encodeURIComponent(q)); r = a.ok ? await a.json() : { ok: false }; } catch (e) { r = { ok: false }; }
+    window.got(id, r);
+  },
+  where(id) {
+    if (!navigator.geolocation) return window.got(id, { ok: false });
+    navigator.geolocation.getCurrentPosition(p => window.got(id, { lat: p.coords.latitude, lon: p.coords.longitude }), () => window.got(id, { ok: false }), { timeout: 15000, maximumAge: 300000 });
+  },
+  route: u => go(u, true),
   async save(name, mime, data) {
     const f = new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], name, { type: mime });
     try { if (navigator.canShare && navigator.canShare({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; }

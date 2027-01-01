@@ -175,11 +175,13 @@ function fnNext(closed) {
 // ── прямой вопрос серверу: ответ нужен сразу ──
 const asked = {};
 let askN = 0;
-const call = o => new Promise(ok => {
-  const id = 'c' + ++askN, t = setTimeout(() => { delete asked[id]; ok({ ok: false, error: 'сервер не ответил, проверьте интернет' }); }, 170000);
+// start(id) запускает работу в приложении, ответ приходит в got(id, …)
+const wait = (start, ms) => new Promise(ok => {
+  const id = 'c' + ++askN, t = setTimeout(() => { delete asked[id]; ok({ ok: false, error: 'сервер не ответил, проверьте интернет' }); }, ms);
   asked[id] = r => { clearTimeout(t); delete asked[id]; ok(r); };
-  App.call(id, JSON.stringify(o));
+  start(id);
 });
+const call = o => wait(id => App.call(id, JSON.stringify(o)), 170000);
 window.got = (id, s) => { let r; try { r = typeof s === 'string' ? JSON.parse(s) : s; } catch (e) { r = { ok: false, error: 'сервер ответил непонятно' }; } if (asked[id]) asked[id](r); };
 const warn = r => r.warn && r.warn.length ? '\nВажно: ' + r.warn.join('\n') : '';
 const newOp = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -407,5 +409,5 @@ function goTo(num) {
   const el = document.querySelector(`[data-open="${num}"]`); if (el) el.scrollIntoView({ block: 'start' });
 }
 function reset() { shownTop = shownNav = shownList = ''; seenSet = null; open = ''; q = null; view = null; drawView(); $('dtop').innerHTML = ''; }
-return { render, click, input, back, sheet, goTo, reset };
+return { call, wait, render, click, input, back, sheet, goTo, reset };
 };

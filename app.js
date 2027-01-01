@@ -123,7 +123,7 @@ function render() {
   if (sheet) drawSheet(false);
 }
 
-function refresh() { try { S = JSON.parse(App.state()); } catch (e) { return; } render(); }
+function refresh() { try { S = JSON.parse(App.state()); } catch (e) { return; } render(); map.render(); }
 function act(o, ok) { const e = App.act(JSON.stringify(o)); if (e) return toast(e); if (ok) toast(ok); refresh(); }
 function toast(t) { const el = $('toast'); el.textContent = t; el.className = 'on'; clearTimeout(toast.t); toast.t = setTimeout(() => { el.className = ''; }, 3500); }
 function openMine(num) { if (S.role === 'disp') return disp.goTo(num); tab = 'mine'; if (num) open.mine = num; refresh(); $('list').scrollTop = 0; const el = document.querySelector(`[data-open="${num}"]`); if (el) el.scrollIntoView({ block: 'start' }); }
@@ -185,11 +185,12 @@ $('code').addEventListener('keydown', e => { if (e.key === 'Enter') enter(); });
 document.addEventListener('click', e => {
   const q = a => { const x = e.target.closest('[data-' + a + ']'); return x && !x.disabled ? x : null; };
   let x;
+  if (map.click(e)) return;
   if (S.role === 'disp' && disp.click(e)) return;
   if ((x = q('tab'))) { if (tab === x.dataset.tab) $('list').scrollTop = 0; else { tab = x.dataset.tab; render(); $('list').scrollTop = 0; } return; }
   if (e.target.closest('#menu')) return show({ kind: 'menu' });
   if ((x = q('open'))) { const n = x.dataset.open; open[tab] = open[tab] === n ? '' : n; return render(); }
-  if ((x = q('ask'))) return act({ app: 'ask', num: x.dataset.ask }, S.online ? 'Назначаю на вас…' : 'Нет связи. Назначу, когда появится');
+  if ((x = q('ask'))) return act({ app: 'ask', num: x.dataset.ask }, S.online ? 'Берёте заявку: ' + (t => t ? [t.shop, t.street].filter(Boolean).join(', ') : x.dataset.ask)((S.all || []).find(t => t.num === x.dataset.ask)) : 'Нет связи. Назначу, когда появится');
   if ((x = q('tomine'))) return openMine(x.dataset.tomine);
   if ((x = q('stage'))) return act({ app: 'stage', num: x.dataset.num, stage: x.dataset.stage }, { go: 'Диспетчер увидит, что вы едете', here: 'Диспетчер увидит, что вы на месте', back: 'Заявка снова в работе' }[x.dataset.stage]);
   if ((x = q('check'))) return show({ kind: 'check', num: x.dataset.check });
@@ -221,19 +222,25 @@ document.addEventListener('click', e => {
   if ((x = q('batt'))) { if (x.dataset.batt === '1') App.battery(); else mem.set('batt', '1'); return refresh(); }
   if ((x = q('ntf'))) { if (x.dataset.ntf === '1') App.notifySettings(); else mem.set('ntf', '1'); return refresh(); }
   if (q('update')) { App.update(); shut(); return toast('Обновляю…'); }
-  if (q('exitgo')) { shut(); return App.logout(); }
+  if (q('exitgo')) { shut(); map.close(); return App.logout(); }
   if (q('exit')) return show({ kind: 'exit' });
   if (q('shut')) return shut();
 });
 
 // Кнопка «Назад» телефона: true — обработали сами
 function back() {
+  if (!sheet && map.back()) return true;
   if (S.role === 'disp' && disp.back()) return true;
   if (sheet) { shut(); return true; }
   if (S.ready && S.role !== 'disp' && open[tab]) { open[tab] = ''; render(); return true; }
   return false;
 }
 const disp = window.Disp({ $, esc, mem, bare, left, top, about, show, shut, toast, refresh, when, state: () => S, sheet: () => sheet });
+const map = window.MapView({ $, esc, mem, about, bare, left, show, call: disp.call, wait: disp.wait, state: () => S, go: num => {
+  if (S.role === 'disp') return disp.goTo(num);
+  tab = (S.mine || []).some(t => t.num === num) ? 'mine' : 'all'; open[tab] = num; refresh();
+  const el = document.querySelector(`[data-open="${num}"]`); if (el) el.scrollIntoView({ block: 'start' });
+} });
 Object.assign(window, { refresh, toast, openMine, loggedIn, back });
 refresh();
 { const n = App.opened(); if (n) openMine(n); }
